@@ -1,0 +1,215 @@
+"""Prepare EPLAN PartsManagement XML and assemble/check a single-part EDZ (Python 3.9+, bsdtar)."""
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from urllib.parse import urlsplit
+
+MAGIC = bytes.fromhex('377abcaf271c')
+ROLES = {'part':'partxml', 'manufacturer':'partxml','graphicmacro':'macro',
+         'groupsymbolmacro':'macro','picturefile':'picture','connectionpoints':'partxml'}
+LINKS = {'graphicmacro':('P_ARTICLE_MACRO','$(MD_MACROS)'),
+         'groupsymbolmacro':('P_ARTICLE_GROUPSYMBOLMACRO','$(MD_MACROS)'),
+         'picturefile':('P_ARTICLE_PICTUREFILE','$(MD_IMG)')}
+
+def need(condition, message):
+    if not condition: raise ValueError(message)
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def slug(s):
+    # File names are independent of the unmodified EPLAN article key.
+    cleaned = re.sub(r'[^\w.-]+','_',s).strip(' .')[:90]
+    if cleaned != s or not cleaned or re.fullmatch(r'(?i:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?',cleaned):
+        return (cleaned or 'item') + '_' + digest(s.encode())[:10]
+    return cleaned
+
+def reqstr(v):
+    need(isinstance(v,str) and v.strip(), 'Expected a nonempty string')
+    return v
+
+def localized(values):
+    need(isinstance(values,dict) and values,'Expected a language map')
+    for k,v in values.items():
+        need(re.fullmatch(r'(?:[a-z]{2}_[A-Z]{2}|\?\?_\?\?)',k) and ';' not in reqstr(v), 'Invalid language or semicolon in translation')
+    return ''.join(k+'@'+v+';' for k,v in values.items())
+
+def decimal(v,allow_zero=False):
+    need(type(v) in (int,float) and math.isfinite(v) and (v>=0 if allow_zero else v>0),'Invalid physical dimension/mass')
+    return str(v)
+
+def document():
+    return ET.Element('partsmanagement',{'count':'1','length-unit':'mm','weight-unit':'kg','type':'EPLAN.PartsManagement'})
+
+def write_xml(root, path):
+    path.parent.mkdir(exist_ok=True,parents=True)
+    ET.ElementTree(root).write(path,encoding='utf-8',xml_declaration=True)
+
+def extra(e,fields,prefix):
+    need(isinstance(fields,dict),'Properties must be a map')
+    for k,v in fields.items():
+        need(re.fullmatch(prefix+r'[A-Z0-9_-]+',k) and k not in e.attrib,'Invalid or duplicated property: '+k)
+        e.set(k,reqstr(v))
+
+def prepare(inp,dest):
+    s=json.loads(inp.read_text(encoding='utf-8'))
+    required={'partNumber','manufacturerCode','manufacturerName','description','dimensionsMm','sourceUrl'}
+    optional={'orderNumber','typeNumber','weightKg','designations2','note','partProperties','variantProperties','manufacturerProperties','partType'}
+    need(isinstance(s,dict) and required<=s.keys() and not (s.keys()-required-optional),'Missing or unknown input keys: '+str(required.symmetric_difference(set(s))-optional))
+    need(not dest.exists(),'Output folder exists')
+    p,m=document(),document()
+    a=ET.SubElement(p,'part',P_ARTICLE_PARTNR=reqstr(s['partNumber']),P_ARTICLE_MANUFACTURER=reqstr(s['manufacturerCode']),
+                    P_ARTICLE_DESCR1=localized(s['description']),P_ARTICLE_PARTTYPE=str(s.get('partType',1)))
+    need(a.get('P_ARTICLE_PARTTYPE') in ('1','4','5'),'Unknown EPLAN part type')
+    need(set(s['dimensionsMm'])=={'width','height','depth'},'width, height and depth in mm required')
+    for k,v in s['dimensionsMm'].items(): a.set('P_ARTICLE_'+k.upper(),decimal(v))
+    for src,attr in [('orderNumber','ORDERNR'),('typeNumber','TYPENR')]:
+        if src in s: a.set('P_ARTICLE_'+attr,reqstr(s[src]))
+    if 'weightKg' in s: a.set('P_ARTICLE_WEIGHT',decimal(s['weightKg'],True))
+    for src,attr in [('designations2','DESCR2'),('note','NOTE')]:
+        if src in s: a.set('P_ARTICLE_'+attr,localized(s[src]))
+    url=reqstr(s['sourceUrl'])
+    need(urlsplit(url).scheme in ('http','https') and urlsplit(url).netloc and not any(c.isspace() for c in url),'Invalid source URL')
+    a.set('P_ARTICLE_EXTERNAL_DOCUMENT_1',url+'\nru_RU@Страница изделия;')
+    extra(a,s.get('partProperties',{}),'P_ARTICLE_')
+    v=ET.SubElement(a,'variant',P_ARTICLE_VARIANT='1')
+    extra(v,s.get('variantProperties',{}),'P_ARTICLE_')
+    addr=ET.SubElement(m,'address',{'class':'12','P_PART_ADDRESS_SHORTNAME':s['manufacturerCode'],'P_PART_ADDRESS_LONGNAME':reqstr(s['manufacturerName'])})
+    extra(addr,s.get('manufacturerProperties',{}),'P_PART_ADDRESS_')
+    dest.mkdir(parents=True); write_xml(p,dest/'part.xml'); write_xml(m,dest/'manufacturer.xml')
+
+def record(root,tag):
+    need(root.tag=='partsmanagement' and len(root)==1 and root[0].tag==tag,'Expected one '+tag+' in partsmanagement')
+    return root[0]
+
+def macro(data,is3d):
+    r=ET.fromstring(data)
+    need(r.tag=='EplanPxfRoot' and r.get('Type')=='WindowMacro','Expected an EPLAN window macro')
+    variants=[v for v in r.findall('MacroVariant') if v.get('MacroFuncType') and (v.get('MacroFuncType')=='10')==is3d]
+    if is3d:
+        variants=[v for v in variants if any((s.text or '').strip() not in ('','#,1,1{}') for s in v.iter('Stream'))]
+    need(variants,'Missing 3D geometry stream or wrong representation' if is3d else 'No schematic variant')
+    return r.get('Version','unknown')
+
+def coords(root):
+    return reqstr(record(root,'terminal').get('P_PART_TERMINAL_NAME'))
+
+def arcname(kind,loc):
+    bits=loc.replace('\\','/').split('/')
+    need(kind in set(ROLES.values()) and all(b and b not in ('.','..') and not re.search(r'[\x00-\x1f:*?"<>|\[\]]',b) for b in bits),'Invalid archive locator '+loc)
+    return '/'.join(['items',kind,*bits])
+
+def tar(*args,cwd=None):
+    exe=shutil.which('bsdtar') or (shutil.which('tar.exe') if os.name=='nt' else None)
+    need(exe,'Install bsdtar/libarchive (on macOS /usr/bin/bsdtar)')
+    p=subprocess.run([exe,*map(str,args)],cwd=cwd,capture_output=True)
+    need(p.returncode==0,p.stderr.decode(errors='replace'))
+    return p.stdout
+
+def check(path,key=None,expected=None):
+    with path.open('rb') as f: need(f.read(6)==MAGIC,'Expected a 7z EDZ')
+    members=tar('-tf',path).decode().splitlines()
+    files=[m for m in members if not m.endswith('/')]
+    need(len(files)==len(set(x.casefold() for x in files)),'Duplicate member')
+    def read(n):
+        need(n in files,'Missing '+n)
+        return tar('-xOf',path,'--',n)
+    manifest=ET.fromstring(read('manifest.xml'))
+    packages=manifest.findall('./packages/package')
+    need(manifest.tag=='manifest' and len(packages)==1 and packages[0].get('type')=='part','Expected one part package')
+    pkg=packages[0]; assets={}
+    for item in pkg.findall('./items/item'):
+        role=item.get('name',''); loc=reqstr(item.get('locator')); kind=item.get('type')
+        need(role not in assets and ROLES.get(role)==kind, 'Unsupported or duplicate role: '+role)
+        assets[role]=(loc,read(arcname(kind,loc)))
+    need({'part','manufacturer','graphicmacro'}<=assets.keys(),'Incomplete part package')
+    part=record(ET.fromstring(assets['part'][1]),'part')
+    ident=reqstr(part.get('P_ARTICLE_PARTNR')); maker=reqstr(part.get('P_ARTICLE_MANUFACTURER'))
+    need(ident==pkg.get('key') and (key is None or key==ident),'Part number mismatch')
+    address=record(ET.fromstring(assets['manufacturer'][1]),'address')
+    need(address.get('P_PART_ADDRESS_SHORTNAME')==maker and address.get('class')=='12','Manufacturer mismatch')
+    for role,(attr,prefix) in LINKS.items():
+        link=part.get(attr)
+        if role in assets:
+            loc=assets[role][0]; need(link and link.replace('/','\\')==prefix+'\\'+loc.replace('/','\\'),'Broken '+attr)
+        else: need(not link,'Missing asset for '+attr)
+    c=part.get('P_ARTICLE_REF_TERMINAL_NAME')
+    if 'connectionpoints' in assets: need(c==coords(ET.fromstring(assets['connectionpoints'][1])),'Connection pattern mismatch')
+    else: need(not c,'Missing connection pattern')
+    if 'groupsymbolmacro' in assets: macro(assets['groupsymbolmacro'][1],False)
+    ema=assets['graphicmacro'][1]; ver=macro(ema,True)
+    if expected is not None: need(expected.read_bytes()==ema,'3D EMA bytes differ from the conversion output')
+    return dict(part=ident,manufacturer=maker,roles=sorted(assets),emaVersion=ver,emaSHA256=digest(ema),check='structural')
+
+def build(a):
+    need(a.out.suffix.lower()=='.edz' and not a.out.exists(),'Expected a new .edz output')
+    need(bool(a.step)==bool(a.receipt),'Use --step and --receipt together')
+    need(bool(a.receipt) != a.fixture,'Supply --step and --receipt for production, or --fixture for a structural test only')
+    if a.receipt:
+        receipt=json.loads(a.receipt.read_text(encoding='utf-8-sig'))
+        for key,path in [('stepSHA256',a.step),('emaSHA256',a.ema)]:
+            need(str(receipt.get(key,'')).lower()==digest(path.read_bytes()),'SHA-256 mismatch: '+key)
+    pr=ET.parse(a.part).getroot(); p=record(pr,'part')
+    mr=ET.parse(a.manufacturer).getroot(); m=record(mr,'address')
+    ident=reqstr(p.get('P_ARTICLE_PARTNR')); code=reqstr(p.get('P_ARTICLE_MANUFACTURER'))
+    need(code==m.get('P_PART_ADDRESS_SHORTNAME'),'Manufacturer mismatch')
+    a.out.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=a.out.parent) as t:
+        root=Path(t).resolve(); man=ET.Element('manifest',version='2.0')
+        pkg=ET.SubElement(ET.SubElement(man,'packages'),'package',type='part',key=ident,name=ident)
+        items=ET.SubElement(pkg,'items')
+        def place(role,loc):
+            kind=ROLES[role]; path=root/arcname(kind,loc)
+            need(not path.exists(),'Asset filename collision: '+loc)
+            path.parent.mkdir(exist_ok=True,parents=True)
+            ET.SubElement(items,'item',type=kind,name=role,locator=loc)
+            return path
+        for role,f in [('graphicmacro',a.ema),('groupsymbolmacro',a.schematic),('picturefile',a.picture)]:
+            attr,prefix=LINKS[role]
+            if f is None:
+                need(not p.get(attr),'Supply the referenced asset for '+attr); continue
+            if role!='picturefile':
+                need(f.suffix.lower()=='.ema','Expected .ema')
+                macro(f.read_bytes(),role=='graphicmacro')
+            loc=slug(code)+'\\'+slug(f.stem)+f.suffix.lower()
+            shutil.copyfile(f,place(role,loc)); p.set(attr,prefix+'\\'+loc)
+        if a.points:
+            cp=coords(ET.parse(a.points).getroot())
+            need(p.get('P_ARTICLE_REF_TERMINAL_NAME') in (None,'',cp),'Connection pattern mismatch')
+            p.set('P_ARTICLE_REF_TERMINAL_NAME',cp)
+            shutil.copyfile(a.points,place('connectionpoints',slug(cp)+'.connectionpoints.xml'))
+        else: need(not p.get('P_ARTICLE_REF_TERMINAL_NAME'),'Supply referenced connection points')
+        write_xml(pr,place('part',slug(ident)+'.part.xml'))
+        write_xml(mr,place('manufacturer',slug(code)+'.manufacturer.xml'))
+        write_xml(man,root/'manifest.xml')
+        archive=root/'out.edz'
+        tar('--format','7zip','-cf',archive,'manifest.xml','items',cwd=root)
+        report=check(archive,ident,a.ema)
+        # Exclusive create prevents replacing an earlier deliverable.
+        with a.out.open('xb') as dst, archive.open('rb') as src: shutil.copyfileobj(src,dst)
+        report['conversionRecord']='hashes matched' if a.receipt else 'fixture / not checked'
+        return report
+
+def main():
+    cli=argparse.ArgumentParser(description=__doc__); sub=cli.add_subparsers(dest='action',required=True)
+    p=sub.add_parser('prepare'); p.add_argument('facts',type=Path); p.add_argument('directory',type=Path)
+    p=sub.add_parser('build')
+    for n in ['part','manufacturer','ema','out','--schematic','--picture','--points','--step','--receipt']: p.add_argument(n,type=Path)
+    p.add_argument('--fixture',action='store_true',help='Structural replay with an existing EMA and no STEP conversion record')
+    p=sub.add_parser('check'); p.add_argument('edz',type=Path); p.add_argument('--part-number'); p.add_argument('--expect-ema',type=Path)
+    a=cli.parse_args()
+    if a.action=='prepare': prepare(a.facts,a.directory)
+    else: print(json.dumps(build(a) if a.action=='build' else check(a.edz,a.part_number,a.expect_ema),ensure_ascii=False,indent=2))
+
+if __name__=='__main__':
+    try: main()
+    except (ValueError,KeyError,TypeError,OSError,ET.ParseError) as err: sys.exit('EDZ: '+str(err))

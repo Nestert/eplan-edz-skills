@@ -1,0 +1,4 @@
+interface:
+  display_name: "3D-макрос EPLAN 2023 из STEP"
+  short_description: "Преобразование односолидной модели в оконный макрос"
+  default_prompt: "Примени $eplan-step-to-ema-2023 и создай 3D-макрос из STEP этого изделия."
