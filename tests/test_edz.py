@@ -26,10 +26,24 @@ class PackageTest(unittest.TestCase):
             # Minimal structural test data. These streams are not EPLAN geometry.
             cls.key = 'DEMO.100'
             files = {
-                'part.xml': '<partsmanagement><part P_ARTICLE_PARTNR="DEMO.100" P_ARTICLE_MANUFACTURER="DEMO"><variant P_ARTICLE_VARIANT="1"/></part></partsmanagement>',
+                'part.xml': (
+                    '<partsmanagement><part P_ARTICLE_PARTNR="DEMO.100" P_ARTICLE_MANUFACTURER="DEMO" '
+                    'P_ARTICLE_WIDTH="8" P_ARTICLE_HEIGHT="8" P_ARTICLE_DEPTH="4">'
+                    '<variant P_ARTICLE_VARIANT="1"><functiontemplate pos="1" functiondefcategory="100" '
+                    'functiondefgroup="99" functiondefid="1" connectionDesignation="1"/>'
+                    '</variant></part></partsmanagement>'
+                ),
                 'manufacturer.xml': '<partsmanagement><address class="12" P_PART_ADDRESS_SHORTNAME="DEMO"/></partsmanagement>',
                 'demo_3D.ema': '<EplanPxfRoot Type="WindowMacro"><MacroVariant MacroFuncType="10"><Stream>test</Stream></MacroVariant></EplanPxfRoot>',
-                'demo.ema': '<EplanPxfRoot Type="WindowMacro"><MacroVariant MacroFuncType="1"/></EplanPxfRoot>',
+                'demo.ema': (
+                    '<EplanPxfRoot Type="WindowMacro">'
+                    '<EplPxfDir><EplPxfDirEntry MacroFuncType="1" VariantId="0"/></EplPxfDir>'
+                    '<VariantPreview MacroFuncType="1" VariantId="0" Index="0">preview</VariantPreview>'
+                    '<MacroVariant MacroFuncType="1" VariantId="0">'
+                    '<O17 A1="17/1" A182="1" A1381="100" A1382="99" A1383="1" A185="1">'
+                    '<S53x5 A771="20038" A411="432" R7="17/1"><S54x505 A961="L"/></S53x5>'
+                    '</O17></MacroVariant></EplanPxfRoot>'
+                ),
                 'demo.connectionpoints.xml': '<partsmanagement><terminal P_PART_TERMINAL_NAME="DEMO.CPP"><terminalPosition pos="1" name="1" xpos="4" ypos="8" zpos="2" xdir="0" ydir="1" zdir="0"/></terminal></partsmanagement>',
                 'demo.jpg': 'binary placeholder',
             }
