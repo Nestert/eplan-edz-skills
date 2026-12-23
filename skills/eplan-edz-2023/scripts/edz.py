@@ -1,7 +1,8 @@
-"""Prepare EPLAN PartsManagement XML and assemble/check a single-part EDZ (Python 3.9+, bsdtar)."""
+"""Prepare EPLAN PartsManagement XML and assemble/check a single-part EDZ (Python 3.9+, bsdtar or py7zr)."""
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -219,12 +220,63 @@ def arcname(kind, loc):
     return "/".join(["items", kind, *bits])
 
 
+def tar_program():
+    # Some Windows tar.exe builds cannot write 7z archives.
+    if os.name == "nt" and importlib.util.find_spec("py7zr") is not None:
+        return None
+    return shutil.which("bsdtar") or (shutil.which("tar.exe") if os.name == "nt" else None)
+
+
 def tar(*args, cwd=None):
-    exe = shutil.which("bsdtar") or (shutil.which("tar.exe") if os.name == "nt" else None)
-    need(exe, "Install bsdtar/libarchive (on macOS /usr/bin/bsdtar)")
-    p = subprocess.run([exe, *map(str, args)], cwd=cwd, capture_output=True, check=False)
+    p = subprocess.run([tar_program(), *map(str, args)], cwd=cwd, capture_output=True, check=False)
     need(p.returncode == 0, p.stderr.decode(errors="replace"))
     return p.stdout
+
+
+def seven_zip():
+    try:
+        import py7zr
+    except ImportError as e:
+        raise ValueError("7z: use bsdtar or python -m pip install 'py7zr>=1.1.4,<2' in a venv") from e
+    return py7zr
+
+
+def pack(root, archive):
+    if tar_program():
+        tar("--format", "7zip", "-cf", archive, "manifest.xml", "items", cwd=root)
+        return
+    z = seven_zip()
+    # Use plain LZMA2, without platform-dependent filters.
+    with z.SevenZipFile(archive, "x", filters=[{"id": z.FILTER_LZMA2}]) as out:
+        out.write(root / "manifest.xml", "manifest.xml")
+        out.writeall(root / "items", "items")
+
+
+def archive_reader(path):
+    if tar_program():
+        names = tar("-tf", path).decode().splitlines()
+        return [n for n in names if not n.endswith("/")], lambda n: tar("-xOf", path, "--", n)
+
+    z = seven_zip()
+    from py7zr.io import BytesIOFactory
+
+    # Never extract arbitrary EDZ paths to disk. Read only manifest-selected files.
+    with z.SevenZipFile(path) as archive:
+        entries = [e for e in archive.list() if not e.is_directory]
+        need(all(e.is_file and not e.is_symlink for e in entries), "Unexpected archive entry")
+
+    def read(name):
+        size = next(e.uncompressed for e in entries if e.filename == name)
+        factory = BytesIOFactory(limit=size + 1)
+        with z.SevenZipFile(path) as archive:
+            archive.extract(targets=[name], factory=factory)
+        buf = factory.get(name)
+        buf.seek(0)
+        data = buf.read()
+        need(len(data) == size, "Invalid size: " + name)
+        return data
+
+    return [e.filename for e in entries], read
 
 
 def read_spec(path):
@@ -238,13 +290,12 @@ def read_spec(path):
 def check(path, key=None, expected=None, spec=None, structural=False):
     with path.open("rb") as f:
         need(f.read(6) == MAGIC, "Expected a 7z EDZ")
-    members = tar("-tf", path).decode().splitlines()
-    files = [m for m in members if not m.endswith("/")]
+    files, read_member = archive_reader(path)
     need(len(files) == len({x.casefold() for x in files}), "Duplicate member")
 
     def read(n):
         need(n in files, "Missing " + n)
-        return tar("-xOf", path, "--", n)
+        return read_member(n)
 
     manifest = ET.fromstring(read("manifest.xml"))
     packages = manifest.findall("./packages/package")
@@ -317,7 +368,10 @@ def check(path, key=None, expected=None, spec=None, structural=False):
             else None
         )
         schematic = ET.fromstring(assets["groupsymbolmacro"][1]) if "groupsymbolmacro" in assets else None
-        report["validation"] = validate(part, terminal, schematic, spec, ET.fromstring(ema))
+        model = ET.fromstring(ema)
+        if model.get("Description", "").startswith("ru_RU@Габаритная модель · "):
+            report["envelope"] = True
+        report["validation"] = validate(part, terminal, schematic, spec, model)
         report["check"] = "offline"
     return report
 
@@ -349,6 +403,8 @@ def build(a):
         "NATIVE: use EPLAN export with referenced data",
     )
     ident = reqstr(p.get("P_ARTICLE_PARTNR"))
+    if a.receipt:
+        need(receipt.get("partNumber", ident) == ident, "Receipt part number mismatch")
     code = reqstr(p.get("P_ARTICLE_MANUFACTURER"))
     need(code == m.get("P_PART_ADDRESS_SHORTNAME"), "Manufacturer mismatch")
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -396,7 +452,7 @@ def build(a):
         write_xml(mr, place("manufacturer", slug(code) + ".manufacturer.xml"))
         write_xml(man, root / "manifest.xml")
         archive = root / "out.edz"
-        tar("--format", "7zip", "-cf", archive, "manifest.xml", "items", cwd=root)
+        pack(root, archive)
         report = check(archive, ident, a.ema, spec)
         # Exclusive create prevents replacing an earlier deliverable.
         with a.out.open("xb") as dst, archive.open("rb") as src:

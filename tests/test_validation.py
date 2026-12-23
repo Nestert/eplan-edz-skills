@@ -293,7 +293,10 @@ class Content(unittest.TestCase):
                 out=source,
             )
         )
-        edz.tar("-xf", source, cwd=root)
+        names, read = edz.archive_reader(source)
+        for name in names:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_bytes(read(name))
         cp = next(root.rglob("*.connectionpoints.xml"))
         card = next(root.rglob("*.part.xml"))
         macro = next(root.rglob("multiline.ema"))
@@ -320,7 +323,7 @@ class Content(unittest.TestCase):
                 mutate(tree)
                 file.write_bytes(ET.tostring(tree))
                 bad = self.d / (code + ".edz")
-                edz.tar("--format", "7zip", "-cf", bad, "manifest.xml", "items", cwd=root)
+                edz.pack(root, bad)
                 file.write_bytes(original)
                 with self.assertRaisesRegex(ValueError, code):
                     edz.check(bad)

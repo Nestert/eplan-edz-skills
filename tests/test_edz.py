@@ -12,6 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / 'skills/eplan-edz-2023/scripts/edz.py'
 
+sys.path.insert(0, str(CLI.parent))
+import edz
+
 class PackageTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -55,7 +58,13 @@ class PackageTest(unittest.TestCase):
                             src/'demo_3D.ema', d/'fixture.edz', '--fixture', '--schematic', src/'demo.ema',
                             '--picture', src/'demo.jpg', '--points', src/'demo.connectionpoints.xml'],
                            check=True, capture_output=True)
-        subprocess.run(['bsdtar','-xf','fixture.edz'], cwd=d, check=True)
+        names, read = edz.archive_reader(d/'fixture.edz')
+        for name in names:
+            target = (d / name).resolve()
+            if not target.is_relative_to(d.resolve()):
+                raise ValueError("Path outside test folder")
+            target.parent.mkdir(exist_ok=True, parents=True)
+            target.write_bytes(read(name))
         cls.part = next((d/'items').rglob('*.part.xml'))
         cls.mfr = next((d/'items').rglob('*.manufacturer.xml'))
         cls.ema = next((d/'items').rglob('*_3D.ema'))

@@ -1,0 +1,42 @@
+<EplanPxfRoot Type="WindowMacro" Version="2.9.15012" PxfVersion="1.23" SchemaVersion="1.7.15012" Source="" SourceProject="" ConfigurationFlags="8193" NumMainObjects="1" NumProjectSteps="1" NumMDSteps="0" Custompagescaleused="true" StreamSchema="EBitmap, ,2,1,2;EPosition3D, ,0,3,2;ERay3D, ,0,4,2;EStreamableVector, ,0,5,2;BaseTextLine@W3D, ,2,22,2;Box3d@W3D, ,0,23,2;DMNCDataSet, ,1,25,2;DMNCDataSetVector, ,1,26,2;Linetype@W3D, ,0,28,2;Color@W3D, ,0,29,2;Material@W3D, ,3,30,2;Mesh3d@W3D, ,8,32,2;Mesh3dX@W3D, ,2,33,2;MeshBox@W3D, ,5,34,2;MeshEdge3d@W3D, ,0,35,2;MeshFace3d@W3D, ,2,36,2;MeshPoint3d@W3D, ,1,37,2;MeshPolygon3d@W3D, ,1,38,2;MeshSimpleTextureTriangle3d@W3D, ,2,39,2;MeshSimpleTriangle3d@W3D, ,1,40,2;MeshText3dX@W3D, ,0,41,2;MeshTriangle3d@W3D, ,2,42,2;MeshTriangleFace3d@W3D, ,0,43,2;MeshTriangleFaceEdge3D@W3D, ,0,44,2;CTexture@W3D,W3dBaseGeometry,0,79,2;MeshMate@W3D,W3dMeshModeller,7,80,2;MeshMateFace@W3D,W3dMeshModeller,1,81,2;MeshMateGrid@W3D,W3dMeshModeller,8,82,2;MeshMateGridLine@W3D,W3dMeshModeller,1,83,2;MeshMateLine@W3D,W3dMeshModeller,1,84,2" Custompreview="1">
+  <MacroVariant MacroFuncType="1" VariantId="0" Version="2.9.15012" PxfVersion="1.23" SchemaVersion="1.7.15012" Source="" SourceProject="" ConfigurationFlags="0" DocumentType="1" Customgost="0">
+    <ESymLib Name="SPECIAL" ID="0" />
+    <ESymLib />
+    <O14 Build="15012" A1="14/1" A3="0" A13="0" A14="0" A133="" A134="2.9.4.15012" A135="1">
+      <P11 />
+    </O14>
+    <O4 Build="15012" A1="4/2" A3="0" A13="0" A14="0" A47="1" A48="0" A50="1" A59="1" A404="1" A405="64" A406="0" A407="0" A431="1" A699="00000000000000000000000000000000" A700="00000000-0000-0000-0000-000000000000" A1101="1" A1102="" A1103="" A4043="0" A4049="0">
+      <P11 P11048="1" P11051="4" />
+      <P49 P11012="1" />
+      <O26 Build="15012" A1="26/3" A3="0" A13="0" A14="0" A404="1" A405="64" A406="0" A407="0" A431="17">
+        <O17 Build="15012" A1="17/100" A3="2" A13="0" A14="0" A145="[20012]&lt;20013&gt;&lt;20014&gt;" A147="1" A148="1" A182="1" A192="-1" A194="" A404="1" A405="64" A406="0" A407="0" A792="-123" A793="0" A794="0" A1261="0" A1262="0" A1263="0" A1381="1303" A1382="1" A1383="1" A2489="" A4023="" A4049="0" A4068="">
+          <S61x183 A14="0" A1061="0" A1063="0" />
+          <S40x1201>
+            <S39x761 A751="1" A752="0" A753="0" A754="1" />
+          </S40x1201>
+          <P11 P20101_1="1" P20102_1="1" />
+          <P144 P20014="1" />
+          <P150 P20014="1" />
+          <S89x5 Build="15012" A3="0" A4="1" R7="17/100" A13="0" A14="0" A189="0" A404="9" A405="64" A406="0" A407="0" A411="305" A412="L" A413="L" A414="L" A415="L" A416="0" A1653="0" A1654="0" A1655="4" A1656="0" A1657="0" />
+          <S53x5 Build="15012" A3="0" A4="2" R7="17/100" A13="0" A14="0" A189="0" A404="1" A405="64" A406="0" A407="0" A411="400" A412="L" A413="L" A414="L" A415="L" A416="0" A501="0/4" A503="0" A506="0" A771="20010" A772="0" A773="0" A774="0" A951="15" A952="0" A953="0" A954="0" A955="0">
+            <S54x505 A961="L" A962="0" A963="0" A964="L" A965="0" A966="4" A967="0" A968="0" A969="0" A4000="L" A4001="L" A4013="0" />
+          </S53x5>
+        </O17>
+        <O17 Build="15012" A1="17/101" A3="1" A13="0" A14="0" A145="" A147="1" A148="1" A182="0" A192="-1" A194="" A404="1" A405="64" A406="0" A407="0" A792="-128" A793="0" A794="0" A1261="0" A1262="17" A1263="3" A1381="1302" A1382="1" A1383="1" A2489="" A4023="" A4049="0" A4068="">
+          <S61x183 A14="0" A1061="1" A1063="0" />
+          <S40x1201>
+            <S39x761 A751="1" A752="0" A753="0" A754="1" />
+          </S40x1201>
+          <P11 />
+          <P150 P20014="1" />
+          <S53x5 Build="15012" A3="0" A4="1" R7="17/101" A13="0" A14="0" A189="0" A404="1" A405="64" A406="0" A407="0" A411="432" A412="L" A413="L" A414="L" A415="L" A416="0" A501="-2.5/2.1" A503="0" A506="0" A771="20038" A772="0" A773="0" A774="0" A951="2" A952="0" A953="0" A954="0" A955="0">
+            <S54x505 A961="L" A962="0" A963="0" A964="L" A965="0" A966="5" A967="0" A968="0" A969="0" A4000="L" A4001="L" A4013="0" />
+          </S53x5>
+        </O17>
+        <O30 Build="15012" A1="30/500" A3="0" A13="0" A14="0" A404="1" A405="64" A406="0" A407="0" A411="108" A412="L" A413="L" A414="L" A415="L" A416="0" A503="0" A506="0">
+          <S54x505 A961="2.5" A962="0" A963="0" A964="L" A965="0" A966="5" A967="0" A968="0" A969="0" A4000="L" A4001="L" A4013="0" />
+        </O30>
+      </O26>
+    </O4>
+  </MacroVariant>
+</EplanPxfRoot>

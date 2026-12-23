@@ -191,6 +191,8 @@ def passport(report):
         "| Параметр | Результат |",
         "|---|---|",
     ]
+    if report.get("envelope"):
+        rows.append(("Габаритная модель", "только Ш × В × Г, без детализации креплений и вводов"))
     lines.extend(f"| {key} | {value} |" for key, value in rows)
     lines += [
         "",

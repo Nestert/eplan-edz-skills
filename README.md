@@ -1,72 +1,60 @@
 # EPLAN EDZ Skills
 
-Три навыка для Codex помогают подготовить изделие для EPLAN Electric P8 и Pro Panel 2023 по артикулу или ссылке на каталог производителя.
+Подготовка EDZ для EPLAN 2023 по артикулу или ссылке. На машине сборки можно обойтись Python без EPLAN, Pro Panel, FreeCAD и установки навыков в конкретный клиент. Результат автономной проверки — комплект для испытания. Совместимость с конкретной базой подтверждает отдельная проверка в EPLAN.
 
-| Навык | Что делает |
-| --- | --- |
-| [eplan-edz-2023](skills/eplan-edz-2023/SKILL.md) | Подготовка карточки, схемы подключения, шаблона 3D-выводов, сборка и проверка EDZ |
-| [eplan-step-to-ema-2023](skills/eplan-step-to-ema-2023/SKILL.md) | Преобразование STEP в монтажный EMA через Pro Panel, контроль SHA-256 |
-| [create-single-object-stp](skills/create-single-object-stp/SKILL.md) | Построение однотельной модели в FreeCAD и проверка структуры STEP |
+## Как дать задачу другой модели
 
-## Установка
+Скачайте ZIP репозитория или клонируйте его. Откройте распакованную папку в агенте с доступом к файлам и запуску Python. Если клиент не подхватывает AGENTS.md автоматически, передайте ему запрос вместе с папкой.
 
-Клонируйте репозиторий и скопируйте три каталога из `skills/` в `~/.codex/skills/` или в каталог `skills` внутри вашего `CODEX_HOME`. Если навыки уже установлены, сначала сравните версии и сохраните локальные изменения.
+> Прочитай AGENTS.md и skills/eplan-edz-2023/SKILL.md. Собери EDZ по ссылке на изделие. Используй автономный маршрут, проверь архив с профилем выпуска и приложи паспорт и мемо. Отметь упрощения и непроверенные испытания.
 
-```sh
-git clone https://github.com/Nestert/eplan-edz-skills.git
-cd eplan-edz-skills
-```
+В обычном чате без исполнения кода модель сможет подготовить исходники и команды. Для сборки понадобится среда с запуском Python. Для установки в клиент навыков по желанию скопируйте все три каталога из `skills/` рядом друг с другом. Сохраните XML-шаблоны и соседние модули. Сначала сравните существующие версии.
 
-Для macOS и Linux можно подключить навыки ссылками. Команды пропускают существующие установки.
+## Минимум для каждого шага
 
-```sh
-target="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$target"
-for dir in "$PWD"/skills/*; do
-  dest="$target/${dir##*/}"
-  if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
-    ln -s "$dir" "$dest"
-  fi
-done
-```
+| Задача | Что потребуется |
+|---|---|
+| [Карточка, функции, шаблон точек](skills/eplan-edz-2023/SKILL.md), проверка XML, сравнение экспорта | Python 3.9+ со стандартными модулями |
+| [Подсчёт объектов STEP](skills/create-single-object-stp/SKILL.md) | Только Python |
+| Упаковка и проверка EDZ с готовыми EMA, STEP и записью преобразования | Python и один обработчик 7z. Подойдёт bsdtar, совместимый tar.exe в Windows либо py7zr |
+| Новая односторонняя схема простого модуля | Pillow |
+| [Новый экспериментальный 3D EMA](skills/eplan-step-to-ema-2023/SKILL.md) из STEP или габаритов | cadquery-ocp-novtk и Pillow |
+| Редактируемый FCStd | FreeCAD только для этого формата |
+| Штатное преобразование, экспорт связанных записей, приёмка | Соответствующая среда EPLAN. Для автоматизации штатного преобразования через PowerShell требуется лицензированный Offline API |
 
-## Пример запроса
+## Пример с нуля
 
-> Примени `$eplan-edz-2023`. Подготовь EDZ для СТЭЗ.64111101. Сверь распиновку с паспортом, собери схему, 3D-макрос и шаблон подключений. Отметь расчётные размеры и проверки, которые требуют Pro Panel.
-
-## Варианты схемы A–D
-
-Для датчиков и других символов с выводами на одной стороне навык по умолчанию предусматривает четыре варианта в одном многолинейном EMA. Вариант A направляет выводы вправо, B — влево, C — вверх, D — вниз. Кружки и номера выводов остаются внутри корпуса, а электрические точки лежат на его границе. Для всех четырёх вариантов используется одна карточка и один шаблон физических 3D-подключений.
-
-[Инструкция по вариантам A–D](skills/eplan-edz-2023/SKILL.md#варианты-ad) содержит таблицу направлений, пример для ДКС-31P-НТ-У и порядок проверки готового EDZ. Для устройств с разнесёнными группами выводов сохраняется функциональная компоновка.
-
-## Проверка EDZ и отображение свойств
-
-Копируйте каталог `scripts` целиком. Команда `prepare` создаёт XML и профиль выпуска `release.json`.
-Команда `build` проверяет содержимое архива перед выдачей. Для отображаемых свойств она устанавливает размер шрифта «По слою» в копии схемы.
-Команда `layers` создаёт отдельную копию EMA с этой настройкой. Исходный макрос остаётся без изменений.
+Проверенная конфигурация полного примера использует CPython 3.12. Нужна сеть для первой загрузки пакетов или локальные колёса. Если среда уже настроена, пропустите установку. На macOS и Linux из корня репозитория выполните
 
 ```sh
-python3 skills/eplan-edz-2023/scripts/edz.py check part.edz --spec card/release.json --passport acceptance.md
-python3 skills/eplan-edz-2023/scripts/edz.py compare card roundtrip.xml
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-Первая команда проверяет готовый архив и создаёт паспорт. Вторая сверяет исходные XML с обратным экспортом из EPLAN.
-Для шаблонов сверления и принадлежностей используйте штатный экспорт со связанными данными.
+В Windows PowerShell можно обойтись без активации. В следующих командах используйте `.\.venv\Scripts\python.exe` вместо `python`.
 
-См. [профиль выпуска](skills/eplan-edz-2023/references/release.md) и [формат данных карточки](skills/eplan-edz-2023/references/card.md).
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-## Зависимости и проверка
-
-- Для упаковки нужны Python 3.9+ и bsdtar с поддержкой 7zip. Для тестов команда `bsdtar` должна быть доступна в PATH.
-- Для построения геометрии нужен FreeCAD.
-- Для штатного преобразования STEP в EMA нужен EPLAN Pro Panel 2023 на Windows. Скрипт автоматизации требует лицензированный Offline API и Windows PowerShell 5.1 x64. В инструкции описан и ручной способ.
+Учебный модуль DEMO.M2 имеет два расчётных вывода и четыре варианта схемы. В этом примере явно выбран габаритный параллелепипед 24 × 80 × 60 мм. Команды рассчитаны на новую папку результата.
 
 ```sh
-python3 -m unittest discover -s tests -v
-python3 skills/eplan-edz-2023/scripts/edz.py --help
+python skills/eplan-edz-2023/scripts/edz.py prepare skills/eplan-edz-2023/examples/module.json outputs/demo/card
+python skills/eplan-step-to-ema-2023/scripts/offline.py skills/eplan-edz-2023/examples/module.json outputs/demo/model.ema --envelope outputs/demo/model.stp
+python skills/create-single-object-stp/scripts/check_single_object_step.py outputs/demo/model.stp
+python skills/eplan-edz-2023/scripts/box.py skills/eplan-edz-2023/examples/module.json outputs/demo/schematic.ema
+python skills/eplan-edz-2023/scripts/edz.py build outputs/demo/card/part.xml outputs/demo/card/manufacturer.xml outputs/demo/model.ema outputs/demo/demo.edz --step outputs/demo/model.stp --receipt outputs/demo/model.ema.json --points outputs/demo/card/pattern.connectionpoints.xml --schematic outputs/demo/schematic.ema
+python skills/eplan-edz-2023/scripts/edz.py check outputs/demo/demo.edz --spec outputs/demo/card/release.json --expect-ema outputs/demo/model.ema --passport outputs/demo/acceptance.md
 ```
 
-По умолчанию тесты создают синтетический пакет во временной папке. Для проверки с собственным экземпляром архива Phoenix Contact задайте переменную окружения `EPLAN_TEST_ARCHIVE` с путём к ZIP, содержащему `3273110.edz` в корне.
+Для настоящего изделия замените [учебные данные](skills/eplan-edz-2023/examples/module.json) по [описанию карточки](skills/eplan-edz-2023/references/card.md). Для готовой модели используйте `--step путь/к/модели.stp` вместо `--envelope` и передайте этот же STEP в `build`. Пример не определяет тип прибора, расположение выводов или способ крепления по ссылке. Их устанавливает агент по документации.
 
-Упаковщик принимает подготовленные ресурсы. Автономная проверка EDZ не подтверждает корректность размещения и трассировки. Перед применением импортируйте пакет в тестовую базу и проверьте изделие в EPLAN по [инструкции приёмки](skills/eplan-edz-2023/references/native.md).
+## Границы применения
+
+- `box.py` формирует варианты A–D только для простого чёрного ящика с одной стороной подключения. Датчики и выключатели требуют [УГО по заводской схеме](skills/eplan-edz-2023/SKILL.md#уго-датчиков-и-выключателей). Не подменяйте контакты рамкой.
+- `offline.py` использует собственную запись PXF 1.23. Проверьте ориентацию, размеры, крепления, все точки и направление выхода. Макросы требуют испытаний в EPLAN. Хеши подтверждают соответствие файлов записи преобразования.
+- `prepare` создаёт XML и [профиль выпуска](skills/eplan-edz-2023/references/release.md). `build` задаёт размер свойств «По слою» в копии схемы. `check` с профилем проверяет готовый архив. Для сверления, принадлежностей и других связанных записей сохраните подготовленный комплект для [штатного экспорта](skills/eplan-edz-2023/references/native.md). Сравните обратный экспорт через `edz.py compare card roundtrip.xml`.
+- Для проверки репозитория запустите `python -m unittest discover -s tests -v`. Без пакетов 3D интеграционный тест пропускается. По умолчанию используются синтетические данные. Для дополнительной проверки можно задать `EPLAN_TEST_ARCHIVE` с путём к ZIP Phoenix Contact, содержащему `3273110.edz` в корне.

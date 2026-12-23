@@ -1,0 +1,4 @@
+# Portable example, tested with CPython 3.12. Install only the needed rows.
+cadquery-ocp-novtk==8.0.1.1.0
+Pillow==13.0.0
+py7zr==1.1.4

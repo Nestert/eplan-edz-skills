@@ -1,4 +1,4 @@
 interface:
   display_name: "Изделие EPLAN 2023 по ссылке"
-  short_description: "Карточка изделия, 3D-макрос Pro Panel и пакет EDZ"
-  default_prompt: "Примени $eplan-edz-2023 и собери EDZ изделия по ссылке для моей базы EPLAN 2023."
+  short_description: "Автономная сборка EDZ, схемы и 3D-выводов"
+  default_prompt: "Примени $eplan-edz-2023. Собери и проверь EDZ по ссылке автономно. Приложи паспорт и мемо с открытыми испытаниями."

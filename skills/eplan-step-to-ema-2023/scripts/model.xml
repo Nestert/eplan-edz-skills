@@ -1,0 +1,25 @@
+<EplanPxfRoot Type="WindowMacro" Version="2.9.14673" PxfVersion="1.23" SchemaVersion="1.7.14673" Source="" SourceProject="" ConfigurationFlags="8193" NumMainObjects="1" NumProjectSteps="1" NumMDSteps="0" Custompagescaleused="true" Customgost="0" Custompreview="1" StreamSchema="EBitmap, ,2,1,2;EPosition3D, ,0,3,2;ERay3D, ,0,4,2;EStreamableVector, ,0,5,2;BaseTextLine@W3D, ,2,22,2;Box3d@W3D, ,0,23,2;DMNCDataSet, ,1,25,2;DMNCDataSetVector, ,1,26,2;Linetype@W3D, ,0,28,2;Color@W3D, ,0,29,2;Material@W3D, ,3,30,2;Mesh3d@W3D, ,8,32,2;Mesh3dX@W3D, ,2,33,2;MeshBox@W3D, ,5,34,2;MeshEdge3d@W3D, ,0,35,2;MeshFace3d@W3D, ,2,36,2;MeshPoint3d@W3D, ,1,37,2;MeshPolygon3d@W3D, ,1,38,2;MeshSimpleTextureTriangle3d@W3D, ,2,39,2;MeshSimpleTriangle3d@W3D, ,1,40,2;MeshText3dX@W3D, ,0,41,2;MeshTriangle3d@W3D, ,2,42,2;MeshTriangleFace3d@W3D, ,0,43,2;MeshTriangleFaceEdge3D@W3D, ,0,44,2;CTexture@W3D,W3dBaseGeometry,0,79,2;MeshMate@W3D,W3dMeshModeller,7,80,2;MeshMateFace@W3D,W3dMeshModeller,1,81,2;MeshMateGrid@W3D,W3dMeshModeller,8,82,2;MeshMateGridLine@W3D,W3dMeshModeller,1,83,2;MeshMateLine@W3D,W3dMeshModeller,1,84,2">
+  <MacroVariant MacroFuncType="10" VariantId="0" Version="2.9.14673" PxfVersion="1.23" SchemaVersion="1.7.14673" Source="" SourceProject="" ConfigurationFlags="0" Customgost="0" Custompreview="1">
+    <ESymLib Name="SPECIAL" ID="0" />
+    <ESymLib Name="IEC_symbol" ID="1" />
+    <ESymLib />
+    <ESymLib />
+    <ESymLib />
+    <O14 Build="14673" A1="14/1" A3="0" A13="0" A14="0" A133="" A134="2.9.4.14673" A135="1">
+      <P11 />
+    </O14>
+    <O161 Build="14673" A1="161/2" A3="0" R9="229/3" A13="0" A14="0" A61="3" A68="1" A69="0">
+      <Stream Id="62491" />
+      <Stream Id="62492">#,1,1{}</Stream>
+    </O161>
+    <O229 Build="14673" A1="229/3" A3="0" A13="0" A14="0" A61="6" A68="0" A69="0" A2981="1" A2982="" />
+    <O180 Build="14673" A1="180/4" A3="0" R9="161/2" A13="0" A14="0" A145="" A147="-8" A148="-8" A182="0" A190="1.79769313486232e+308/1.79769313486232e+308" A191="-1.79769313486232e+308/-1.79769313486232e+308" A192="-1" A194="" A404="1" A405="64" A406="0" A407="0" A690="-1" A699="00000000000000000000000000000000" A700="00000000-0000-0000-0000-000000000000" A792="0" A793="0" A794="0" A1261="-1" A1262="-1" A1263="0" A1381="8" A1382="1" A1383="1" A2482="0/0/0" A2483="1/0/0" A2484="0/1/0" A2486="0" A2487="6177845" A2488="562" A2489="" A4023="" A4025="1" A4049="0" A4068="">
+      <S61x183 A14="0" A1061="0" A1063="0" />
+      <S40x1201>
+        <S39x761 A751="1" A752="0" A753="0" A754="1" />
+      </S40x1201>
+      <Stream Id="64024" />
+      <P11 />
+    </O180>
+  </MacroVariant>
+</EplanPxfRoot>

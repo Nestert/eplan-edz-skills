@@ -1,4 +1,4 @@
 interface:
   display_name: "Create Single Object STP"
-  short_description: "Export one-solid STP for CAD imports"
-  default_prompt: "Use $create-single-object-stp to build a FreeCAD model that exports as one importable STP solid for EPLAN/SolidWorks."
+  short_description: "Одно тело STEP по чертежу или готовой модели"
+  default_prompt: "Примени $create-single-object-stp. Подготовь однотельный STEP. Используй доступное CAD-ядро или OCP без установки FreeCAD."

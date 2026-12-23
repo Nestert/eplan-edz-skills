@@ -1,0 +1,19 @@
+{
+  "partNumber": "DEMO.M2",
+  "manufacturerCode": "DEMO",
+  "manufacturerName": "Учебный пример",
+  "sourceUrl": "https://example.org/demo",
+  "description": {"ru_RU": "Учебный модуль"},
+  "deviceClass": "other",
+  "variants": "ABCD",
+  "dimensionsMm": {"width": 24, "height": 80, "depth": 60},
+  "functions": [
+    {"definition": "1303.1.1"},
+    {"definition": "1302.1.1", "connectionDesignation": "1", "connectiondescription": "A"},
+    {"definition": "1302.1.1", "connectionDesignation": "2", "connectiondescription": "B"}
+  ],
+  "points": [
+    {"name": "1", "xyz": [6,80,20], "vector": [0,1,0], "estimated": true, "source": "Учебный пример"},
+    {"name": "2", "xyz": [18,80,20], "vector": [0,1,0], "estimated": true, "source": "Учебный пример"}
+  ]
+}
