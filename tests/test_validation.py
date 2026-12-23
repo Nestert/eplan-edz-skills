@@ -21,6 +21,7 @@ class Content(unittest.TestCase):
             "manufacturerCode": "T",
             "manufacturerName": "Test",
             "description": {"ru_RU": "Датчик"},
+            "note": {"ru_RU": "Датчик температуры, 60 °C", "en_US": "Temperature sensor, 60 °C"},
             "sourceUrl": "https://example.org/x",
             "dimensionsMm": {"width": 10, "height": 8, "depth": 5},
             "deviceClass": "sensor",
@@ -96,6 +97,22 @@ class Content(unittest.TestCase):
         self.assertEqual(self.cp[0].get("strippinglength"), "8")
         self.assertEqual(self.part.get("P_ARTICLE_SPACING_LEFT"), "2")
         self.assertIsNone(self.cp[0].get("maxtorque"))
+
+    def test_bom_note_in_passport(self):
+        text = edz.passport({"part": "T.X", "validation": self.audit(), "edzSHA256": "test"})
+        self.assertIn("Датчик температуры, 60 °C", text)
+        self.assertNotIn("ru_RU@", text)
+
+    def test_bom_text_reference(self):
+        for field in ("P_ARTICLE_NOTE", "P_ARTICLE_DESCR1"):
+            with self.subTest(field=field):
+                old = self.part.attrib.pop(field)
+                with self.assertRaisesRegex(ValueError, field):
+                    self.audit()
+                self.part.set(field, "ru_RU@Замена;")
+                with self.assertRaisesRegex(ValueError, field):
+                    self.audit()
+                self.part.set(field, old)
 
     def test_mutations(self):
         for code, mutate in [

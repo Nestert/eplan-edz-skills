@@ -204,6 +204,14 @@ def passport(report):
     for label, key in [("STEP", "stepSHA256"), ("EMA", "emaSHA256")]:
         if key in report:
             lines.append(f"SHA-256 {label} — `{report[key]}`.")
+    lines += ["", "## Описание для спецификации", ""]
+    note = checks.get("articleNote", "")
+    if note:
+        for entry in note.rstrip(";").split(";"):
+            language, sep, value = entry.partition("@")
+            lines.append(f"- {language} — {value}" if sep else f"- {entry}")
+    else:
+        lines.append("Поле P_ARTICLE_NOTE не заполнено.")
     if checks.get("coordinateSources"):
         lines += ["", "## Происхождение координат", ""]
         for item in checks["coordinateSources"]:

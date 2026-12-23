@@ -204,6 +204,6 @@ def engineering(data, part, variant, document):
         k: v
         for k, v in part.attrib.items()
         if k.startswith("P_ARTICLE_")
-        and k[10:] in (set(MOUNT.values()) | {"WIDTH", "HEIGHT", "DEPTH", "MANUFACTURER", "ORDERNR"})
+        and k[10:] in (set(MOUNT.values()) | {"WIDTH", "HEIGHT", "DEPTH", "MANUFACTURER", "ORDERNR", "DESCR1", "NOTE"})
     }
     return outputs, spec

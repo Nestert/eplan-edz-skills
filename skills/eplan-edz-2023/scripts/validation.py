@@ -377,6 +377,7 @@ def validate(part, terminal=None, schematic=None, spec=None, model=None):
     return {
         "deviceClass": kind,
         "review": CLASSES[kind],
+        "articleNote": part.get("P_ARTICLE_NOTE", ""),
         "points": len(rays),
         "templates": len(templates),
         "variants": views,
